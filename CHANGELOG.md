@@ -1,0 +1,5 @@
+# Changelog
+
+## 0.1 (Phase 1)
+- Main screens, mock chat, new Home and Chat design
+- APK build, unit tests and screenshot workflows

@@ -11,7 +11,7 @@
 - Long-press menu, small screens, latest design on a real phone
 
 ## Known issues
-- System bar fix: verification pending
+- System bar fix: verified on emulator
 - No artwork or portraits
 - Character profiles are basic drafts
 - Replies, progress and relationship values are mock

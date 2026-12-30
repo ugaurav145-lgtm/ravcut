@@ -133,6 +133,7 @@ def export_account(user: str = Depends(current_user)):
         (SELECT id FROM memory_facts WHERE conversation_id IN {mine})""",
         u=user,
     )
+        data["usage_log"] = query("SELECT * FROM usage_log WHERE user_id=:u", u=user)
     return data
 
 

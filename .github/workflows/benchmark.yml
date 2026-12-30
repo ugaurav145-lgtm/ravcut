@@ -1,0 +1,32 @@
+name: AI Benchmark
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      PRIMARY_KIND: ${{ vars.PRIMARY_KIND }}
+      PRIMARY_MODEL: ${{ vars.PRIMARY_MODEL }}
+      PRIMARY_BASE_URL: ${{ vars.PRIMARY_BASE_URL }}
+      PRIMARY_PRICE_IN: ${{ vars.PRIMARY_PRICE_IN }}
+      PRIMARY_PRICE_OUT: ${{ vars.PRIMARY_PRICE_OUT }}
+      PRIMARY_API_KEY: ${{ secrets.PRIMARY_API_KEY }}
+      FALLBACK_KIND: ${{ vars.FALLBACK_KIND }}
+      FALLBACK_MODEL: ${{ vars.FALLBACK_MODEL }}
+      FALLBACK_BASE_URL: ${{ vars.FALLBACK_BASE_URL }}
+      FALLBACK_PRICE_IN: ${{ vars.FALLBACK_PRICE_IN }}
+      FALLBACK_PRICE_OUT: ${{ vars.FALLBACK_PRICE_OUT }}
+      FALLBACK_API_KEY: ${{ secrets.FALLBACK_API_KEY }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python benchmark.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: backend/benchmark.md

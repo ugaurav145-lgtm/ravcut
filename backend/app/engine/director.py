@@ -45,7 +45,7 @@ def resolve(text, present, last_target=None):
         found = [name for _, name in sorted(hits)]
         if not found and last_target and re.search(r"\b(tu|tum|tumne|tumhe|tumse|tera|tumhara)\b", text, re.I):
             found = [last_target]
-        return [n for n in dict.fromkeys(found) if n in present]
+    return [n for n in dict.fromkeys(found) if n in present]
 
 
 def build_system(scene, targets):

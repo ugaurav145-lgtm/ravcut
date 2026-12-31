@@ -63,3 +63,8 @@ def test_usage_saved():
     _, attempts = run(Fake("a", GOOD))
     record(user, attempts)
     assert query("SELECT ok FROM usage_log WHERE user_id=:u", u=user) == [{"ok": True}]
+
+def test_accepts_bare_array_in_code_fence():
+    from app.ai.schema import parse
+    raw = '```json\n[{"speaker":"Isha","text":"Haan?"}]\n```'
+    assert parse(raw, {"Isha"})[0].speaker == "Isha"

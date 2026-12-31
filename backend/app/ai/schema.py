@@ -1,3 +1,5 @@
+import json
+
 from pydantic import BaseModel, Field
 
 
@@ -11,7 +13,13 @@ class StoryReply(BaseModel):
 
 
 def parse(raw: str, allowed: set[str]) -> list[Segment]:
-    reply = StoryReply.model_validate_json(raw[raw.find("{"):raw.rfind("}") + 1])
+    starts = [i for i in (raw.find("{"), raw.find("[")) if i >= 0]
+    if not starts:
+        raise ValueError("No JSON")
+    data, _ = json.JSONDecoder().raw_decode(raw[min(starts):])
+    if isinstance(data, list):
+        data = {"segments": data}
+    reply = StoryReply.model_validate(data)
     for segment in reply.segments:
         if segment.speaker is not None and segment.speaker not in allowed:
             raise ValueError(f"Unknown speaker: {segment.speaker}")

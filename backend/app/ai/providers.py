@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass
 import requests
 
-TIMEOUT = 30
+TIMEOUT = 20
 MAX_TOKENS = 2000
 
 

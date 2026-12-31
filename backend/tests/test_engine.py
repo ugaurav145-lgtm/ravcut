@@ -26,3 +26,9 @@ def test_prompt_lists_only_present():
     text = build_system(Scene("canteen", "lunch", ["Meher"]), ["Meher"])
     assert "Meher speaks first" in text
     assert "Vivaan" not in text
+
+
+def test_only_two_speakers_without_target():
+    segments = [S(None, "n"), S("Kabir", "a"), S("Isha", "b"), S("Meher", "c")]
+    kept, _ = clean(segments, [], ALL)
+    assert [s.speaker for s in kept] == [None, "Kabir", "Isha"]

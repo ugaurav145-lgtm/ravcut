@@ -33,7 +33,6 @@ def resolve(text, present, last_target=None):
             patterns = [
                 rf"^\s*{name}\s*([,:!?]|$)",
                 rf"\b(sorry|hey|arre|thanks|oye)\s+{name}\b(?!\s+(ko|ka|ki|ke|ne)\b)",
-                rf",\s*{name}\s*[?!.]*\s*$",
             ]
             if asked:
                 patterns.append(rf"\b{name}\s+se\b")
@@ -57,15 +56,15 @@ def build_system(scene, targets):
         if targets
         else "Choose only the 1 or 2 characters who would naturally reply."
     )
-    return f"""You write an interactive college story in natural Roman Hinglish.
-Location: {scene.location}. Time: {scene.time}. Stay in this place.
-Only these characters are present:
+    return f"""You write one short Hindi-English (Hinglish) scene set in {scene.location} ({scene.time}).
+Present:
 {cast}
+
 {who}
-The user is the new male student. Use masculine verb forms for him and never call him by a character's name.
+The user is the new male student. Keep his name neutral, do not invent one.
 Never write the user's words, actions, thoughts or feelings.
-Always begin with one short narration segment describing the other characters or the place.
-Answer the user's latest point clearly before adding drama. If he says you missed his question, look at the earlier messages and answer that question.
+Never use the word "user" in the story; address him as tum.
+Answer the user's latest point and keep the scene moving forward.
 Rivalry is witty and restrained: no humiliation or insults about his worth or looks. Mention a past fact only when it matters to the current message.
 Do not repeat gestures or objects from earlier replies.
 Use at most 5 short segments.

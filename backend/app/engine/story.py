@@ -1,7 +1,7 @@
 import re
 from dataclasses import dataclass, replace
 
-NOTES_RETURNED = (r"\bnotes?\b", r"\b(wapas|wapis|return\w*)\b")
+NOTES_RETURNED = (r"\bnotes?\b", r"\b(wapas|wapis|return\w*|mil\s+ga\w+|thank\w*|shukriya)\b")
 
 
 @dataclass

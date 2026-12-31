@@ -1,10 +1,13 @@
+import json
+
 from app.ai.providers import from_env
 from app.ai.schema import parse
+from app.engine.continuity import polish
 from app.engine.director import Scene, build_system, clean, resolve
+from app.engine.relations import react
 from app.engine.state import Memory, knowledge_block, relationship_block
 from app.engine.story import NOTES_RETURNED, advance, overhear
 
-relations = {"Isha": (0, 100), "Meher": (10, 20), "Kabir": (30, 0)}
 turns = [
     "Kya hua bhai?",
     "To Meher: haan. To Isha: tum har baar shak kyu karti ho? To Kabir: bhai hai tu mera",
@@ -12,14 +15,18 @@ turns = [
     "Vivaan, maine dekh liya tujhe badge palatte hue",
     "Isha, tumhe pata hai maine kal notes ka kya kiya?",
     "Waise aaj canteen me kya milta hai?",
+    "Sorry Isha, pichli baat zyada ho gayi thi.",
+    "Sorry Isha.",
 ]
 
 with open("engine_benchmark.md", "w", encoding="utf-8") as out:
     for kind in ("PRIMARY", "FALLBACK"):
         scene = Scene("college canteen", "lunch break", ["Isha", "Meher", "Vivaan", "Kabir"])
         memories = [Memory("The user returned Meher's notes yesterday", ["Meher"])]
+        relations = {"Isha": (0, 100), "Meher": (10, 20), "Kabir": (30, 0)}
         provider = from_env(kind)
         history, last = [], None
+        seen, previous = [], []
         out.write(f"## {kind}\n")
         for number, text in enumerate(turns, 1):
             before = scene.present
@@ -30,6 +37,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 memories.append(Memory(event.description, witnesses))
             targets = resolve(text, scene.present, last)
             last = targets[-1] if targets else last
+            react(text, targets, relations, seen)
             system = (
                 build_system(scene, targets)
                 + knowledge_block(memories, scene.present)
@@ -44,6 +52,9 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 parsed = parse(reply.text, scene.present)
                 segments = getattr(parsed, "segments", parsed)
                 kept, problems = clean(segments, targets, scene.present, extra)
+                kept = polish(kept, targets, previous)
+                previous += [s.text for s in kept]
+                problems = [f"no reply from {t}" for t in targets if t not in {s.speaker for s in kept}]
                 for s in kept:
                     if s.speaker:
                         overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
@@ -51,7 +62,10 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                     out.write(f"- {s.speaker or 'Narration'}: {s.text}\n")
                 out.write(f"Problems: {problems}\n")
                 out.write(f"Present: {scene.present}\nNotes known by: {memories[0].witnesses}\n")
-                history.append({"role": "assistant", "content": reply.text})
+                out.write(f"Relations: {relations}\n")
+                history.append({"role": "assistant", "content": json.dumps(
+                    {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
+                    ensure_ascii=False)})
             except Exception as error:
                 out.write(f"ERROR: {type(error).__name__}: {error}\n")
                 history.pop()

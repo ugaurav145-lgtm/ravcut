@@ -64,19 +64,23 @@ Only these characters are present:
 {who}
 The user is the new male student. Use masculine verb forms for him and never call him by a character's name.
 Never write the user's words, actions, thoughts or feelings.
-Answer any question before adding drama. Do not repeat gestures or objects from earlier replies.
+Always begin with one short narration segment describing the other characters or the place.
+Answer the user's latest point clearly before adding drama. If he says you missed his question, look at the earlier messages and answer that question.
+Rivalry is witty and restrained: no humiliation or insults about his worth or looks. Mention a past fact only when it matters to the current message.
+Do not repeat gestures or objects from earlier replies.
 Use at most 5 short segments.
 Return only JSON: {{"segments":[{{"speaker":null or a character name,"text":"..."}}]}}
 speaker null means narration."""
 
 
 def clean(segments, targets, present):
-    """Fix what is safe to fix without a second model call."""
+    """Enforce who may speak, without a second model call."""
     kept = [s for s in segments if s.speaker is None or s.speaker in present]
     if targets:
-        first = next((i for i, s in enumerate(kept) if s.speaker == targets[0]), None)
-        if first is not None:
-            kept = [s for i, s in enumerate(kept) if i >= first or s.speaker is None or s.speaker in targets]
+        allowed = targets
+    else:
+        allowed = list(dict.fromkeys(s.speaker for s in kept if s.speaker))[:2]
+    kept = [s for s in kept if s.speaker is None or s.speaker in allowed]
     spoke = {s.speaker for s in kept}
     problems = [f"no reply from {t}" for t in targets if t not in spoke]
     return kept, problems

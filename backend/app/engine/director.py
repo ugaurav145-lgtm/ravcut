@@ -43,9 +43,9 @@ def resolve(text, present, last_target=None):
                     hits.append((m.start(), name))
                     break
         found = [name for _, name in sorted(hits)]
-    if not found and last_target and re.search(r"\b(tu|tum|tumne|tumhe|tumse|tera|tumhara)\b", text, re.I):
-        found = [last_target]
-    return [n for n in dict.fromkeys(found) if n in present]
+        if not found and last_target and re.search(r"\b(tu|tum|tumne|tumhe|tumse|tera|tumhara)\b", text, re.I):
+            found = [last_target]
+        return [n for n in dict.fromkeys(found) if n in present]
 
 
 def build_system(scene, targets):
@@ -73,13 +73,14 @@ Return only JSON: {{"segments":[{{"speaker":null or a character name,"text":"...
 speaker null means narration."""
 
 
-def clean(segments, targets, present):
+def clean(segments, targets, present, extra=()):
     """Enforce who may speak, without a second model call."""
     kept = [s for s in segments if s.speaker is None or s.speaker in present]
     if targets:
         allowed = targets
     else:
         allowed = list(dict.fromkeys(s.speaker for s in kept if s.speaker))[:2]
+    allowed = [*allowed, *extra]
     kept = [s for s in kept if s.speaker is None or s.speaker in allowed]
     spoke = {s.speaker for s in kept}
     problems = [f"no reply from {t}" for t in targets if t not in spoke]

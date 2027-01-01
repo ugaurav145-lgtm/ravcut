@@ -71,6 +71,7 @@ Answer the user's latest point clearly before adding drama.
 If he says you missed his question, look at the earlier messages and answer that question.
 Every character the user spoke to must have their own segment, even a short one.
 Nobody arrives or leaves unless a New event says so. Everyone listed is already here.
+Never change who owns an object or who did an action. If a detail is not given, do not invent it.
 Rivalry is witty and restrained: no humiliation or insults about his worth or looks.
 Do not bring up an old topic, gesture or object again unless he mentions it.
 Use at most 4 short dialogue segments.

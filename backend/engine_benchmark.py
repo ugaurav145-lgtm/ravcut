@@ -42,15 +42,15 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
             last = targets[-1] if targets else last
             react(text, targets, relations, seen)
             system = (
-                build_system(scene, targets)
-                + knowledge_block(memories, scene.present)
-                + relationship_block(relations, scene.present)
-                for s in kept:
-    if s.speaker:
-        overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
-            )
-            kept, problems, raws = run_turn(provider, system, history, targets, scene.present, extra, previous)
-            previous = kept
+            build_system(scene, targets)
+            + knowledge_block(memories, scene.present)
+            + relationship_block(relations, scene.present)
+        )
+        kept, problems, raws = run_turn(provider, system, history, targets, scene.present, extra, previous)
+        previous = kept
+        for s in kept:
+            if s.speaker:
+                overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
             if number == 1:
                 memories.append(NOTES_RETURNED)
             out.write(f"\n### Turn {number}: {text}\n")

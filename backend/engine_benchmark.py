@@ -47,7 +47,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
             + relationship_block(relations, scene.present)
         )
         kept, problems, raws = run_turn(provider, system, history, targets, scene.present, extra, previous)
-        previous = kept
+        previous += [s.text for s in kept]
         for s in kept:
             if s.speaker:
                 overhear(memories[0], s.text, scene.present, NOTES_RETURNED)

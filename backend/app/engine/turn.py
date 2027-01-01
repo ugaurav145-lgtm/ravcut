@@ -19,7 +19,7 @@ def run_turn(provider, system, history, targets, present, extra=(), previous=())
         problems = [f"no reply from {t}" for t in targets if t not in spoke]
         if kept and not problems:
             return kept, [], raws
-        if kept:
+        if any(s.speaker for s in kept):
             best = (kept, problems)
         prompt = (
             system

@@ -27,3 +27,8 @@ def test_retry_only_when_needed():
     kept, problems, raws = run_turn(Fake("oops", good), "s", [], ["Isha"], ["Isha"])
     assert problems == [] and len(raws) == 2
     assert run_turn(Fake(good), "s", [], ["Isha"], ["Isha"])[2] == [good]
+
+
+def test_narration_alone_is_not_a_reply():
+    only = '{"segments":[{"speaker":null,"text":"Canteen mein shor hai."}]}'
+    assert run_turn(Fake(only, only), "s", [], ["Isha"], ["Isha"])[0] == []

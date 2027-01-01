@@ -42,15 +42,22 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
             last = targets[-1] if targets else last
             react(text, targets, relations, seen)
             system = (
-            build_system(scene, targets)
-            + knowledge_block(memories, scene.present)
-            + relationship_block(relations, scene.present)
-        )
-        kept, problems, raws = run_turn(provider, system, history, targets, scene.present, extra, previous)
-        previous += [s.text for s in kept]
-        for s in kept:
-            if s.speaker:
-                overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
+                build_system(scene, targets)
+                + knowledge_block(memories, scene.present)
+                + relationship_block(relations, scene.present)
+            )
+            try:
+                kept, problems, raws = run_turn(
+                    provider, system, history[-7:], targets, scene.present, extra, previous
+                )
+                previous += [s.text for s in kept]
+                for s in kept:
+                    if s.speaker:
+                        overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
+            except Exception as error:
+                out.write(f"ERROR: {type(error).__name__}: {error}\n")
+                history.pop()
+                continue
             if number == 1:
                 memories.append(NOTES_RETURNED)
             out.write(f"\n### Turn {number}: {text}\n")
@@ -65,8 +72,8 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                     parse(raw_text)
                 except ValueError:
                     raw_text = json.dumps({"segments": [s.model_dump() for s in kept]}, ensure_ascii=False)
-                history.append({"role": "user", "content": text})
-                history.append({"role": "assistant", "content": raw_text})
-                if len(history) > 12:
-                    history.pop(0)
-                    history.pop(0)
+            history.append({"role": "user", "content": text})
+            history.append({"role": "assistant", "content": raw_text})
+            if len(history) > 12:
+                history.pop(0)
+                history.pop(0)

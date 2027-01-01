@@ -1,4 +1,5 @@
 import json
+import time
 
 from app.ai.providers import from_env
 from app.ai.schema import parse
@@ -30,6 +31,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
         seen, previous = [], []
         out.write(f"## {kind}\n")
         for number, text in enumerate(turns, 1):
+            time.sleep(8)
             before = scene.present
             scene, event = advance(scene, number)
             extra = list(event.enter) if event else []
@@ -43,29 +45,26 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 build_system(scene, targets)
                 + knowledge_block(memories, scene.present)
                 + relationship_block(relations, scene.present)
+                + overhear(memories, scene.present)
             )
-            if event:
-                system += f"\nNew event now: {event.description}. Show it in the narration."
-            history.append({"role": "user", "content": text})
-            out.write(f"\n**{text}**\nTargets: {targets}\n")
-            try:
-                kept, problems, raws = run_turn(
-                    provider, system, history[-7:], targets, scene.present, extra, previous
-                )
-                previous += [s.text for s in kept]
-                for raw in raws:
-                    out.write(f"RAW: {raw}\n")
-                for s in kept:
-                    if s.speaker:
-                        overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
-                for s in kept:
-                    out.write(f"- {s.speaker or 'Narration'}: {s.text}\n")
-                out.write(f"Problems: {problems}\n")
-                out.write(f"Present: {scene.present}\nNotes known by: {memories[0].witnesses}\n")
-                out.write(f"Relations: {relations}\n")
-                history.append({"role": "assistant", "content": json.dumps(
-                    {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
-                    ensure_ascii=False)})
-            except Exception as error:
-                out.write(f"ERROR: {type(error).__name__}: {error}\n")
-                history.pop()
+            kept, problems, raws = run_turn(provider, system, history, targets, scene.present, extra, previous)
+            previous = kept
+            if number == 1:
+                memories.append(NOTES_RETURNED)
+            out.write(f"\n### Turn {number}: {text}\n")
+            out.write(f"targets={targets} present={scene.present} problems={problems}\n")
+            for attempt, raw in enumerate(raws, 1):
+                out.write(f"attempt {attempt}: `{raw}`\n")
+            for segment in kept:
+                out.write(f"- **{segment.speaker or 'Narrator'}**: {segment.text}\n")
+            if kept:
+                try:
+                    raw_text = raws[-1]
+                    parse(raw_text)
+                except ValueError:
+                    raw_text = json.dumps({"segments": [s.model_dump() for s in kept]}, ensure_ascii=False)
+                history.append({"role": "user", "content": text})
+                history.append({"role": "assistant", "content": raw_text})
+                if len(history) > 12:
+                    history.pop(0)
+                    history.pop(0)

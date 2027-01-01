@@ -5,8 +5,9 @@ import time
 from app.ai.providers import from_env
 from app.engine.director import Scene, build_system, resolve
 from app.engine.relations import react
+from app.engine.resilient import Resilient
 from app.engine.state import Memory, knowledge_block, relationship_block, relevant
-from app.engine.story import EVENTS, NOTES_RETURNED, advance, overhear
+from app.engine.story import EVENTS, NOTES_RETURNED, advance, overhear, story_facts
 from app.engine.turn import run_turn
 
 TURNS = [
@@ -22,9 +23,10 @@ TURNS = [
 
 with open("engine_benchmark.md", "w", encoding="utf-8") as out:
     for kind in ("PRIMARY", "FALLBACK"):
-        provider = from_env(kind)
+        backup = from_env("FALLBACK") if kind == "PRIMARY" else None
+        provider = Resilient(from_env(kind), backup)
         scene = Scene("college canteen", "lunch break", ["Isha", "Meher", "Vivaan", "Kabir"])
-        memories = [Memory("The user returned Meher's notes yesterday", ["Meher"], r"\bnotes?\b")]
+        memories = story_facts()
         calls, no_narration = 0, 0
         relations = {"Isha": (0, 100), "Meher": (10, 20), "Kabir": (30, 0)}
         history, seen, previous, last = [], [], [], None
@@ -52,6 +54,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
 
             history.append({"role": "user", "content": text})
             out.write(f"\n**{text}**\nTargets: {targets}\n")
+
             try:
                 kept, problems, raws = run_turn(provider, system, history[-7:], targets,
                                                 scene.present, extra, previous, settled, muted)
@@ -77,3 +80,28 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
                 ensure_ascii=False)})
         out.write(f"\nSUMMARY: calls={calls} turns={len(TURNS)} without_narration={no_narration}\n")
+        out.write("\nBADGE CHECK\n")
+        facts = story_facts()[1:]
+        scene = Scene(
+            "college canteen",
+            "lunch break",
+            ["Isha", "Meher", "Vivaan", "Kabir"],
+        )
+        question = "Vivaan, maine dekh liya tujhe badge palatte hue"
+        system = build_system(scene, ["Vivaan"]) + knowledge_block(
+            facts, scene.present
+        )
+        for i in range(5):
+            time.sleep(8)
+            try:
+                kept, _, _ = run_turn(
+                    provider,
+                    system,
+                    [{"role": "user", "content": question}],
+                    ["Vivaan"],
+                    scene.present,
+                )
+                out.write(f"{i + 1}. " + " | ".join(s.text for s in kept) + "\n")
+            except Exception as error:
+                out.write(f"{i + 1}. ERROR: {error}\n")
+        out.write(f"Backup used: {provider.used.count('backup')} times\n")

@@ -10,10 +10,11 @@ class Event:
     description: str
     enter: tuple = ()
     leave: tuple = ()
+    topic: str = ""
 
 
 EVENTS = [
-    Event(3, "Miss Sharma walks into the canteen looking for the project list", enter=("Miss Sharma",)),
+    Event(3, "Miss Sharma walks into the canteen looking for the project list", enter=("Miss Sharma",), topic=r"project|\blist\b"),
     Event(5, "Kabir gets a phone call and leaves the canteen", leave=("Kabir",)),
 ]
 

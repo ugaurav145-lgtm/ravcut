@@ -42,8 +42,8 @@ def resolve(text, present, last_target=None):
                     hits.append((m.start(), name))
                     break
         found = [name for _, name in sorted(hits)]
-        if not found and last_target and re.search(r"\b(tu|tum|tumne|tumhe|tumse|tera|tumhara)\b", text, re.I):
-            found = [last_target]
+    if not found and last_target and re.search(r"\b(tu|tum|tumne|tumhe|tumse|tera|tumhara)\b", text, re.I):
+        found = [last_target]
     return [n for n in dict.fromkeys(found) if n in present]
 
 
@@ -56,22 +56,26 @@ def build_system(scene, targets):
         if targets
         else "Choose only the 1 or 2 characters who would naturally reply."
     )
-    return f"""You write one short Hindi-English (Hinglish) scene set in {scene.location} ({scene.time}).
-Present:
-{cast}
-
-{who}
-The user is the new male student. Keep his name neutral, do not invent one.
+    check = (
+        f"\nBefore answering, check that segments include: {', '.join(targets)}."
+        if targets
+        else ""
+    )
+    return f"""You write an interactive college story in natural Roman Hinglish.
+Location: {scene.location}. Time: {scene.time}. Stay in this place.
+Only these characters are present: {cast}{who}
+The user is the new male student. Use masculine verb forms for him and never call him by a character's name.
 Never write the user's words, actions, thoughts or feelings.
 Never use the word "user" in the story; address him as tum.
-Narration must also be in Roman Hinglish, never in English.
-Every character the user spoke to must have their own segment, even a short one. Nobody arrives or leaves unless a New event says so. Everyone listed is already here.
-Answer the user's latest point and keep the scene moving forward.
-Rivalry is witty and restrained: no humiliation or insults about his worth or looks. Mention a past fact only when it matters to the current message.
-Do not repeat gestures or objects from earlier replies.
-Use at most 5 short segments.
-Return only JSON: {{"segments":[{{"speaker":null or a character name,"text":"..."}}]}}
-speaker null means narration."""
+Answer the user's latest point clearly before adding drama.
+If he says you missed his question, look at the earlier messages and answer that question.
+Every character the user spoke to must have their own segment, even a short one.
+Nobody arrives or leaves unless a New event says so. Everyone listed is already here.
+Rivalry is witty and restrained: no humiliation or insults about his worth or looks.
+Do not bring up an old topic, gesture or object again unless he mentions it.
+Use at most 4 short dialogue segments.
+Return only JSON: {{"narration":"one short Hinglish sentence about the others or the place","segments":[{{"speaker":"a character name","text":"..."}}]}}
+"narration" is required. "segments" holds only spoken dialogue.{check}"""
 
 
 def clean(segments, targets, present, extra=()):

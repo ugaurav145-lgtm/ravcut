@@ -3,7 +3,7 @@ from app.engine.director import clean
 from app.engine.parse import parse_reply
 
 
-def run_turn(provider, system, history, targets, present, extra=(), previous=()):
+def run_turn(provider, system, history, targets, present, extra=(), previous=(), settled=(), muted=()):
     """One model call; a second only if the first reply is unusable."""
     raws, best, prompt = [], ([], ["empty reply"]), system
     for _ in range(2):
@@ -14,7 +14,7 @@ def run_turn(provider, system, history, targets, present, extra=(), previous=())
         except ValueError:
             segments = []
         kept, _problems = clean(segments, targets, present, extra)
-        kept = polish(kept, targets, list(previous))
+        kept = polish(kept, targets, list(previous), settled, muted)
         spoke = {s.speaker for s in kept}
         problems = [f"no reply from {t}" for t in targets if t not in spoke]
         if kept and not problems:

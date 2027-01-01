@@ -2,15 +2,13 @@ import json
 import time
 
 from app.ai.providers import from_env
-from app.ai.schema import parse
-from app.engine.continuity import polish
-from app.engine.director import Scene, build_system, clean, resolve
+from app.engine.director import Scene, build_system, resolve
 from app.engine.relations import react
 from app.engine.state import Memory, knowledge_block, relationship_block
 from app.engine.story import NOTES_RETURNED, advance, overhear
 from app.engine.turn import run_turn
 
-turns = [
+TURNS = [
     "Kya hua bhai?",
     "To Meher: haan. To Isha: tum har baar shak kyu karti ho? To Kabir: bhai hai tu mera",
     "Maine sawaal Meher se kiya tha, tumse nahi.",
@@ -23,14 +21,14 @@ turns = [
 
 with open("engine_benchmark.md", "w", encoding="utf-8") as out:
     for kind in ("PRIMARY", "FALLBACK"):
+        provider = from_env(kind)
         scene = Scene("college canteen", "lunch break", ["Isha", "Meher", "Vivaan", "Kabir"])
         memories = [Memory("The user returned Meher's notes yesterday", ["Meher"])]
         relations = {"Isha": (0, 100), "Meher": (10, 20), "Kabir": (30, 0)}
-        provider = from_env(kind)
-        history, last = [], None
-        seen, previous = [], []
+        history, seen, previous, last = [], [], [], None
         out.write(f"## {kind}\n")
-        for number, text in enumerate(turns, 1):
+
+        for number, text in enumerate(TURNS, 1):
             time.sleep(8)
             before = scene.present
             scene, event = advance(scene, number)
@@ -38,44 +36,37 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
             if event:
                 witnesses = list(dict.fromkeys(before + scene.present))
                 memories.append(Memory(event.description, witnesses))
+
             targets = resolve(text, scene.present, last)
             last = targets[-1] if targets else last
             react(text, targets, relations, seen)
-            system = (
-                build_system(scene, targets)
-                + knowledge_block(memories, scene.present)
-                + relationship_block(relations, scene.present)
-            )
+            system = (build_system(scene, targets)
+                      + knowledge_block(memories, scene.present)
+                      + relationship_block(relations, scene.present))
+            if event:
+                system += f"\nNew event now: {event.description}. Show it in the narration."
+
             history.append({"role": "user", "content": text})
+            out.write(f"\n**{text}**\nTargets: {targets}\n")
             try:
-                kept, problems, raws = run_turn(
-                    provider, system, history[-7:], targets, scene.present, extra, previous
-                )
-                previous += [s.text for s in kept]
-                for s in kept:
-                    if s.speaker:
-                        overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
+                kept, problems, raws = run_turn(provider, system, history[-7:], targets,
+                                                scene.present, extra, previous)
             except Exception as error:
                 out.write(f"ERROR: {type(error).__name__}: {error}\n")
-                if history:
-                 history.pop()
+                history.pop()
                 continue
-            if number == 1:
-                memories.append(NOTES_RETURNED)
-            out.write(f"\n### Turn {number}: {text}\n")
-            out.write(f"targets={targets} present={scene.present} problems={problems}\n")
-            for attempt, raw in enumerate(raws, 1):
-                out.write(f"attempt {attempt}: `{raw}`\n")
-            for segment in kept:
-                out.write(f"- **{segment.speaker or 'Narrator'}**: {segment.text}\n")
-            if kept:
-                try:
-                    raw_text = raws[-1]
-                    parse(raw_text)
-                except ValueError:
-                    raw_text = json.dumps({"segments": [s.model_dump() for s in kept]}, ensure_ascii=False)
-            history.append({"role": "user", "content": text})
-            history.append({"role": "assistant", "content": raw_text})
-            if len(history) > 12:
-                history.pop(0)
-                history.pop(0)
+
+            previous += [s.text for s in kept]
+            for raw in raws:
+                out.write(f"RAW: {raw}\n")
+            for s in kept:
+                out.write(f"- {s.speaker or 'Narration'}: {s.text}\n")
+                if s.speaker:
+                    overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
+            out.write(f"Problems: {problems}\n")
+            out.write(f"Present: {scene.present}\n")
+            out.write(f"Notes known by: {memories[0].witnesses}\n")
+            out.write(f"Relations: {relations}\n")
+            history.append({"role": "assistant", "content": json.dumps(
+                {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
+                ensure_ascii=False)})

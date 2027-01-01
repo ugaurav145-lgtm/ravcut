@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 
 
@@ -5,6 +6,7 @@ from dataclasses import dataclass
 class Memory:
     text: str
     witnesses: list
+    keywords: str = ""
 
 
 def change(value, delta, step=3):
@@ -34,6 +36,8 @@ def relationship_block(relations, present):
         for n, (love, hate) in relations.items()
         if n in present
     ]
-    if not lines:
-        return ""
-    return "\nFeelings towards the user (behave accordingly):\n" + "\n".join(lines)
+    return "\nRelationships:\n" + "\n".join(lines) if lines else ""
+
+
+def relevant(memories, text):
+    return [m for m in memories if m.keywords and re.search(m.keywords, text, re.I)]

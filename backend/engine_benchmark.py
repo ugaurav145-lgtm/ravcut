@@ -46,6 +46,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 + knowledge_block(memories, scene.present)
                 + relationship_block(relations, scene.present)
             )
+            history.append({"role": "user", "content": text})
             try:
                 kept, problems, raws = run_turn(
                     provider, system, history[-7:], targets, scene.present, extra, previous
@@ -56,7 +57,8 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                         overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
             except Exception as error:
                 out.write(f"ERROR: {type(error).__name__}: {error}\n")
-                history.pop()
+                if history:
+                 history.pop()
                 continue
             if number == 1:
                 memories.append(NOTES_RETURNED)

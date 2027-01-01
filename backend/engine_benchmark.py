@@ -65,7 +65,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 out.write(f"Relations: {relations}\n")
                 history.append({"role": "assistant", "content": json.dumps(
                     {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
-                    ensure_ascii=False)}))
+                    ensure_ascii=False)})
             except Exception as error:
                 out.write(f"ERROR: {type(error).__name__}: {error}\n")
                 history.pop()

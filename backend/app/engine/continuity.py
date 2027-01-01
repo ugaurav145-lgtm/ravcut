@@ -1,7 +1,7 @@
 import re
 from difflib import SequenceMatcher
 
-USER_ACTION = r"\b(tum|aap)\b[^.!?]*\b(ho|hain)\b|\btu\b[^.!?]*\bhai\b"
+USER_ACTION = r"^\s*(tum|tu|aap)\b"
 
 
 def similar(a, b):

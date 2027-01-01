@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass, replace
+from app.engine.state import Memory
 
 NOTES_RETURNED = (r"\bnotes?\b", r"\b(wapas|wapis|return\w*|mil\s+ga\w+|thank\w*|shukriya)\b")
 
@@ -34,3 +35,18 @@ def overhear(memory, line, present, patterns):
     if said:
         memory.witnesses += [n for n in present if n not in memory.witnesses]
     return said
+
+
+def story_facts():
+  return [
+      Memory(
+          "The user returned Meher's notes yesterday", ["Meher"], r"\bnotes?\b"
+      ),
+      Memory(
+          "Today Vivaan flipped the name badge worn by the new student (the one"
+          " you call tum) upside down. It is the student's badge, nobody"
+          " else's",
+          ["Vivaan"],
+          r"\bbadge\b",
+      ),
+  ]

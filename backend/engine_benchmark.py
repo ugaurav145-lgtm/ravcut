@@ -1,11 +1,12 @@
 import json
+import re
 import time
 
 from app.ai.providers import from_env
 from app.engine.director import Scene, build_system, resolve
 from app.engine.relations import react
-from app.engine.state import Memory, knowledge_block, relationship_block
-from app.engine.story import NOTES_RETURNED, advance, overhear
+from app.engine.state import Memory, knowledge_block, relationship_block, relevant
+from app.engine.story import EVENTS, NOTES_RETURNED, advance, overhear
 from app.engine.turn import run_turn
 
 TURNS = [
@@ -23,40 +24,45 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
     for kind in ("PRIMARY", "FALLBACK"):
         provider = from_env(kind)
         scene = Scene("college canteen", "lunch break", ["Isha", "Meher", "Vivaan", "Kabir"])
-        memories = [Memory("The user returned Meher's notes yesterday", ["Meher"])]
+        memories = [Memory("The user returned Meher's notes yesterday", ["Meher"], r"\bnotes?\b")]
+        calls, no_narration = 0, 0
         relations = {"Isha": (0, 100), "Meher": (10, 20), "Kabir": (30, 0)}
         history, seen, previous, last = [], [], [], None
         out.write(f"## {kind}\n")
 
         for number, text in enumerate(TURNS, 1):
             time.sleep(8)
-            before = scene.present
             scene, event = advance(scene, number)
             extra = list(event.enter) if event else []
-            if event:
-                witnesses = list(dict.fromkeys(before + scene.present))
-                memories.append(Memory(event.description, witnesses))
 
             targets = resolve(text, scene.present, last)
             last = targets[-1] if targets else last
             react(text, targets, relations, seen)
             system = (build_system(scene, targets)
-                      + knowledge_block(memories, scene.present)
+                      + knowledge_block(relevant(memories, text), scene.present)
                       + relationship_block(relations, scene.present))
             if event:
                 system += f"\nNew event now: {event.description}. Show it in the narration."
+            past = [e for e in EVENTS if e.turn < number]
+            gone = [n for e in past for n in e.leave]
+            if gone:
+                system += f"\nAlready left: {', '.join(gone)}."
+            muted = [e.topic for e in past if e.topic and not re.search(e.topic, text, re.I)]
+            settled = [n for n in scene.present if n not in extra]
 
             history.append({"role": "user", "content": text})
             out.write(f"\n**{text}**\nTargets: {targets}\n")
             try:
                 kept, problems, raws = run_turn(provider, system, history[-7:], targets,
-                                                scene.present, extra, previous)
+                                                scene.present, extra, previous, settled, muted)
             except Exception as error:
                 out.write(f"ERROR: {type(error).__name__}: {error}\n")
                 history.pop()
                 continue
 
             previous += [s.text for s in kept]
+            calls += len(raws)
+            no_narration += not any(s.speaker is None for s in kept)
             for raw in raws:
                 out.write(f"RAW: {raw}\n")
             for s in kept:
@@ -70,3 +76,4 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
             history.append({"role": "assistant", "content": json.dumps(
                 {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
                 ensure_ascii=False)})
+        out.write(f"\nSUMMARY: calls={calls} turns={len(TURNS)} without_narration={no_narration}\n")

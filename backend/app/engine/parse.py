@@ -6,16 +6,21 @@ NARRATOR = {"", "null", "none", "narration", "narrator"}
 
 
 def parse_reply(raw, allowed):
-    """Lenient parsing: drop a bad line instead of losing the whole reply."""
-    start = re.search(r"[\[{]", raw)
-    if not start:
-        raise ValueError("no JSON")
-    data, _ = json.JSONDecoder().raw_decode(raw[start.start():])
-    items = data.get("segments", [data]) if isinstance(data, dict) else data
-    kept = []
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict):
+    """Collect every usable line, even when the outer JSON is broken."""
+    items = []
+    top = re.search(r'"narration"\s*:\s*("(?:[^"\\]|\\.)*")', raw)
+    if top:
+        try:
+            items.append({"speaker": None, "text": json.loads(top.group(1))})
+        except ValueError:
+            pass
+    for block in re.findall(r"\{[^{}]*\}", raw):
+        try:
+            items.append(json.loads(block))
+        except ValueError:
             continue
+    kept = []
+    for item in items:
         speaker = item.get("speaker")
         if isinstance(speaker, str) and speaker.strip().lower() in NARRATOR:
             speaker = None

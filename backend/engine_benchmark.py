@@ -7,6 +7,7 @@ from app.engine.director import Scene, build_system, clean, resolve
 from app.engine.relations import react
 from app.engine.state import Memory, knowledge_block, relationship_block
 from app.engine.story import NOTES_RETURNED, advance, overhear
+from app.engine.turn import run_turn
 
 turns = [
     "Kya hua bhai?",
@@ -48,13 +49,12 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
             history.append({"role": "user", "content": text})
             out.write(f"\n**{text}**\nTargets: {targets}\n")
             try:
-                reply = provider.complete(system, history[-7:])
-                parsed = parse(reply.text, scene.present)
-                segments = getattr(parsed, "segments", parsed)
-                kept, problems = clean(segments, targets, scene.present, extra)
-                kept = polish(kept, targets, previous)
+                kept, problems, raws = run_turn(
+                    provider, system, history[-7:], targets, scene.present, extra, previous
+                )
                 previous += [s.text for s in kept]
-                problems = [f"no reply from {t}" for t in targets if t not in {s.speaker for s in kept}]
+                for raw in raws:
+                    out.write(f"RAW: {raw}\n")
                 for s in kept:
                     if s.speaker:
                         overhear(memories[0], s.text, scene.present, NOTES_RETURNED)
@@ -65,7 +65,7 @@ with open("engine_benchmark.md", "w", encoding="utf-8") as out:
                 out.write(f"Relations: {relations}\n")
                 history.append({"role": "assistant", "content": json.dumps(
                     {"segments": [{"speaker": s.speaker, "text": s.text} for s in kept]},
-                    ensure_ascii=False)})
+                    ensure_ascii=False)}))
             except Exception as error:
                 out.write(f"ERROR: {type(error).__name__}: {error}\n")
                 history.pop()

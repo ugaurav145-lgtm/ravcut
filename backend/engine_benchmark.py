@@ -41,7 +41,7 @@ def chat(out, provider):
         react(text, targets, relations, seen)
         system = (
             build_system(scene, targets)
-            + knowledge_block(relevant(memories, text), scene.present)
+            + knowledge_block(relevant(memories, text), targets or scene.present)
             + relationship_block(relations, scene.present)
         )
         if event:
